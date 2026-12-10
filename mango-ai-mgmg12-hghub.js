@@ -1,7 +1,7 @@
 // Mango AI / 芒果短剧 source for HGhub (HPP 1.0)
 // Initial adapter; site markup and playback extraction may change.
 export const meta = {
-  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.1", protocol: 1,
+  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.2", protocol: 1,
   kind: "source", mature: true,
   linkDomains: ["mgmg12.com", "www.mgmg12.com", "mgmg25.com"],
   defaultHeaders: { Referer: "https://mgmg12.com/", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36" }
@@ -59,7 +59,7 @@ export default function (hg) {
       return [{ id: "latest", title: "芒果短剧 · 最新", layout: "grid", items: items.slice(0, 30) }];
     } },
     catalog: {
-      async getCategories() { return { categories: [{ id: "all", name: "全部短剧" }, ...CATEGORIES.map(c => ({ id: c.id, name: c.label }))] }; },
+      async getCategories() { return [{ id: "all", label: "全部短剧" }, ...CATEGORIES.map(c => ({ id: c.id, label: c.label }))]; },
       async list(params, ctx) {
         const cat = CATEGORIES.find(c => c.id === params.categoryId), url = cat ? BASE + cat.url : BASE + "/";
         const page = Math.max(1, Number(params.page || 1)), items = parseCards(hg, await getHtml(hg, pageUrl(url, page), ctx));
