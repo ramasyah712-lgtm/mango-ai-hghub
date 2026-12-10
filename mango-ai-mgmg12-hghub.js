@@ -1,7 +1,7 @@
 // Mango AI / 芒果短剧 source for HGhub (HPP 1.0)
 // Initial adapter; site markup and playback extraction may change.
 export const meta = {
-  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.3", protocol: 1,
+  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.4", protocol: 1,
   kind: "source", mature: true,
   linkDomains: ["mgmg12.com", "www.mgmg12.com", "mgmg25.com"],
   defaultHeaders: { Referer: "https://mgmg12.com/", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36" }
