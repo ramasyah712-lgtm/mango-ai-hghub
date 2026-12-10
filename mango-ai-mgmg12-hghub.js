@@ -1,7 +1,7 @@
 // Mango AI / 芒果短剧 source for HGhub (HPP 1.0)
 // Initial adapter; site markup and playback extraction may change.
 export const meta = {
-  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.4", protocol: 1,
+  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.5", protocol: 1,
   kind: "source", mature: true,
   linkDomains: ["mgmg12.com", "www.mgmg12.com", "mgmg25.com"],
   defaultHeaders: { Referer: "https://mgmg12.com/", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36" }
@@ -26,13 +26,22 @@ async function getHtml(hg, url, ctx) {
 function parseCards(hg, html) {
   const doc = hg.html.parse(html), seen = new Set(), items = [];
   for (const a of doc.select('a[href*="/watch/details/"]')) {
-    const href = absolute(a.attr("href")), id = idFromUrl(href), title = txt(a);
-    if (!id || !title || seen.has(id)) continue;
+    const href = absolute(a.attr("href")), id = idFromUrl(href);
+    if (!id || seen.has(id)) continue;
+    const box = a.parent() || a, img = a.first("img") || box.first("img");
+    const cover = img ? (img.attr("data-src") || img.attr("data-original") || img.attr("data-lazy-src") || img.attr("src") || "") : "";
+    const title = txt(a) || (img && (img.attr("alt") || img.attr("title"))) ||
+      a.attr("title") || a.attr("aria-label") || a.attr("data-title") ||
+      box.attr("title") || box.attr("data-title") || txt(box);
+    const cleanTitle = String(title || "").replace(/\s+/g, " ").trim();
+    if (!cleanTitle && !cover) continue;
     seen.add(id);
-    const box = a.parent() || a, img = box.first("img") || a.first("img");
-    const cover = img ? (img.attr("data-src") || img.attr("src") || img.attr("data-original")) : "";
     const desc = txt(box);
-    items.push({ id, title: title.slice(0, 180), type: "short", ...(cover ? { cover: absolute(cover) } : {}), ...(desc.length > title.length ? { description: desc.slice(0, 600) } : {}) });
+    items.push({
+      id, title: (cleanTitle || ("Drama " + id)).slice(0, 180), type: "short",
+      ...(cover ? { cover: absolute(cover) } : {}),
+      ...(desc && desc !== cleanTitle ? { description: desc.slice(0, 600) } : {})
+    });
   }
   return items;
 }
@@ -55,7 +64,7 @@ export default function (hg) {
   return {
     home: { async getSections(params, ctx) {
       const items = parseCards(hg, await getHtml(hg, BASE + "/", ctx));
-      return [{ id: "latest", title: "芒果短剧 · 最新", layout: "grid", items: items.slice(0, 30) }];
+      return { items: [{ id: "latest", title: "芒果短剧 · 最新", layout: "grid", items: items.slice(0, 30) }], next: null };
     } },
     catalog: {
       async getCategories() { return [{ id: "all", label: "全部短剧" }, ...CATEGORIES.map(c => ({ id: c.id, label: c.label }))]; },
