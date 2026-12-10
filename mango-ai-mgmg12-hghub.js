@@ -56,7 +56,7 @@ export default function (hg) {
   return {
     home: { async getSections(params, ctx) {
       const items = parseCards(hg, await getHtml(hg, BASE + "/", ctx));
-      return { sections: [{ id: "latest", title: "芒果短剧 · 最新", items: items.slice(0, 30) }] };
+      return [{ id: "latest", title: "芒果短剧 · 最新", items: items.slice(0, 30) }];
     } },
     catalog: {
       async getCategories() { return { categories: [{ id: "all", name: "全部短剧" }, ...CATEGORIES.map(c => ({ id: c.id, name: c.label }))] }; },
