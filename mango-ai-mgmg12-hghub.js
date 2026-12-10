@@ -1,7 +1,7 @@
 // Mango AI / 芒果短剧 source for HGhub (HPP 1.0)
 // Initial adapter; site markup and playback extraction may change.
 export const meta = {
-  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.5", protocol: 1,
+  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.6", protocol: 1,
   kind: "source", mature: true,
   linkDomains: ["mgmg12.com", "www.mgmg12.com", "mgmg25.com"],
   defaultHeaders: { Referer: "https://mgmg12.com/", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36" }
@@ -16,7 +16,7 @@ const CATEGORIES = [
 ];
 function absolute(href) { try { return new URL(href, BASE).toString(); } catch (_) { return ""; } }
 function txt(node) { return node ? node.text().replace(/\s+/g, " ").trim() : ""; }
-function idFromUrl(url) { const m = String(url).match(/\/watch\/details\/([^/?#]+)/); return m ? m[1] : ""; }
+function idFromUrl(url) { const s = String(url); const m = s.match(/\/(?:series|watch)\/details\/([^/?#]+)/i); return m ? m[1].replace(/\.html$/i, "") : ""; }
 function pageUrl(url, page) { const u = new URL(url); if (page > 1) u.searchParams.set("paged", String(page)); else u.searchParams.delete("paged"); return u.toString(); }
 async function getHtml(hg, url, ctx) {
   const r = await hg.http.fetch({ url, responseType: "text", timeoutMs: 20000, maxBytes: 5 * 1024 * 1024, headers: { Referer: BASE + "/" }, signal: ctx && ctx.signal });
@@ -25,7 +25,7 @@ async function getHtml(hg, url, ctx) {
 }
 function parseCards(hg, html) {
   const doc = hg.html.parse(html), seen = new Set(), items = [];
-  for (const a of doc.select('a[href*="/watch/details/"]')) {
+  for (const a of doc.select('a[href*="/series/details/"], a[href*="/watch/details/"]')) {
     const href = absolute(a.attr("href")), id = idFromUrl(href);
     if (!id || seen.has(id)) continue;
     const box = a.parent() || a, img = a.first("img") || box.first("img");
@@ -81,7 +81,7 @@ export default function (hg) {
     } },
     media: {
       async getDetail(params, ctx) {
-        const url = /^https?:\/\//.test(params.id) ? params.id : BASE + "/watch/details/" + encodeURIComponent(params.id) + ".html?ep=1";
+        const url = /^https?:\/\//.test(params.id) ? params.id : BASE + "/series/details/" + encodeURIComponent(params.id) + ".html?ep=1";
         const html = await getHtml(hg, url, ctx), doc = hg.html.parse(html);
         const title = txt(doc.first("h1")) || txt(doc.first("title")) || "Mango AI 短剧";
         const poster = doc.first('meta[property="og:image"]')?.attr("content") || doc.first("article img")?.attr("src") || "";
@@ -90,7 +90,7 @@ export default function (hg) {
         return { id: idFromUrl(url) || String(params.id), title, type: "short", ...(poster ? { cover: absolute(poster) } : {}), ...(description ? { description } : {}), ...(tags.length ? { tags } : {}), episodeCount: episodes.length, totalEpisodes: episodes.length, playlists: [{ id: "main", label: "正片", kind: "main", episodes }] };
       },
       async resolvePlayback(params, ctx) {
-        const episodeUrl = /^https?:\/\//.test(params.episodeId) ? params.episodeId : BASE + "/watch/details/" + encodeURIComponent(params.mediaId) + ".html?ep=1";
+        const episodeUrl = /^https?:\/\//.test(params.episodeId) ? params.episodeId : BASE + "/series/details/" + encodeURIComponent(params.mediaId) + ".html?ep=1";
         const html = await getHtml(hg, episodeUrl, ctx), doc = hg.html.parse(html), candidates = [];
         for (const n of doc.select("video[src], video source[src], source[src], iframe[src]")) { const src = n.attr("src"); if (src) candidates.push(absolute(src)); }
         const re = /https?:\/\/[^"'\\s<>]+?\.(?:m3u8|mp4)(?:\?[^"'\\s<>]*)?/ig; let m;
