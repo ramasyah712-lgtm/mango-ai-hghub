@@ -1,19 +1,18 @@
 // Mango AI / 芒果短剧 source for HGhub (HPP 1.0)
 // Initial adapter; site markup and playback extraction may change.
 export const meta = {
-  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.2", protocol: 1,
+  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.3", protocol: 1,
   kind: "source", mature: true,
   linkDomains: ["mgmg12.com", "www.mgmg12.com", "mgmg25.com"],
   defaultHeaders: { Referer: "https://mgmg12.com/", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36" }
 };
 const BASE = "https://mgmg12.com";
 const CATEGORIES = [
-  { id: "exclusive", label: "独家爽剧", url: "/category/exclusive-drama/" },
+  { id: "exclusive", label: "独家爽剧", url: "/category/du-jia-shuang-ju/" },
   { id: "ai-comic", label: "AI漫剧", url: "/category/ai-comic-drama/" },
   { id: "real", label: "真人短剧", url: "/category/adult-short-drama/" },
-  { id: "anime", label: "二次元", url: "/category/anime/" },
-  { id: "topics", label: "专题合集", url: "/topics/" },
-  { id: "rank", label: "魔改心愿榜", url: "/ranking/" }
+  { id: "masturbation-zone", label: "自慰专区", url: "/category/masturbation-zone/" },
+  { id: "anime", label: "二次元", url: "/category/er-ci-yuan/" }
 ];
 function absolute(href) { try { return new URL(href, BASE).toString(); } catch (_) { return ""; } }
 function txt(node) { return node ? node.text().replace(/\s+/g, " ").trim() : ""; }
