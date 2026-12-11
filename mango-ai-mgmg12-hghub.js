@@ -1,7 +1,7 @@
 // Mango AI / 芒果短剧 source for HGhub (HPP 1.0)
 // Initial adapter; site markup and playback extraction may change.
 export const meta = {
-  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.8", protocol: 1,
+  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.9", protocol: 1,
   kind: "source", mature: true,
   linkDomains: ["mgmg12.com", "www.mgmg12.com", "mgmg25.com"],
   defaultHeaders: { Referer: "https://mgmg12.com/", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36" }
@@ -51,8 +51,12 @@ function episodesFrom(doc, currentUrl) {
     const href = absolute(a.attr("href")), label = txt(a), m = href.match(/[?&]ep=(\d+)/);
     const n = m ? Number(m[1]) : Number((label.match(/\d+/) || [])[0]);
     if (!href || !idFromUrl(href) || !Number.isFinite(n) || n < 1 || seen.has(n)) continue;
-    seen.add(n); const locked = /会员|VIP|解锁/.test(label);
-    out.push({ id: href, index: n, label: String(n), ...(locked ? { locked: true, lockReason: "需要站点会员权限" } : {}) });
+    seen.add(n);
+    const parent = a.parent(), grand = parent && parent.parent();
+    const statusText = [label, txt(parent), txt(grand), a.attr("aria-label") || "", a.attr("title") || ""].join(" ");
+    const locked = /会员|VIP|解锁|金币|付费|购买/.test(statusText);
+    const lockReason = /金币|付费|购买/.test(statusText) ? "该集需要站点金币或付费权限" : "需要站点会员权限";
+    out.push({ id: href, index: n, label: String(n), ...(locked ? { locked: true, lockReason } : {}) });
   }
   if (!out.length) {
     const m = doc.text().match(/(\d+)\s*集全/), total = m ? Math.min(Number(m[1]), 300) : 1, base = currentUrl.split("?")[0];
