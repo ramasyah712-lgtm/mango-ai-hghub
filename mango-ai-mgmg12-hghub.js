@@ -1,7 +1,7 @@
 // Mango AI / 芒果短剧 source for HGhub (HPP 1.0)
 // Initial adapter; site markup and playback extraction may change.
 export const meta = {
-  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.1.9", protocol: 1,
+  id: "mangoai.mgmg12", name: "Mango AI · 芒果短剧", version: "0.2.0", protocol: 1,
   kind: "source", mature: true,
   linkDomains: ["mgmg12.com", "www.mgmg12.com", "mgmg25.com"],
   defaultHeaders: { Referer: "https://mgmg12.com/", "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36" }
@@ -52,11 +52,10 @@ function episodesFrom(doc, currentUrl) {
     const n = m ? Number(m[1]) : Number((label.match(/\d+/) || [])[0]);
     if (!href || !idFromUrl(href) || !Number.isFinite(n) || n < 1 || seen.has(n)) continue;
     seen.add(n);
-    const parent = a.parent(), grand = parent && parent.parent();
-    const statusText = [label, txt(parent), txt(grand), a.attr("aria-label") || "", a.attr("title") || ""].join(" ");
-    const locked = /会员|VIP|解锁|金币|付费|购买/.test(statusText);
-    const lockReason = /金币|付费|购买/.test(statusText) ? "该集需要站点金币或付费权限" : "需要站点会员权限";
-    out.push({ id: href, index: n, label: String(n), ...(locked ? { locked: true, lockReason } : {}) });
+    // Do not infer lock state from parent containers: they may contain badges
+    // for several neighboring episodes and can incorrectly disable every episode.
+    // Keep episodes selectable; the source player will enforce any coin/member gate.
+    out.push({ id: href, index: n, label: String(n) });
   }
   if (!out.length) {
     const m = doc.text().match(/(\d+)\s*集全/), total = m ? Math.min(Number(m[1]), 300) : 1, base = currentUrl.split("?")[0];
@@ -103,7 +102,7 @@ export default function (hg) {
         while ((m = re.exec(html))) candidates.push(m[0].replace(/\\\//g, "/"));
         const stream = candidates.find(src => /\.(?:m3u8|mp4)(?:[?#]|$)/i.test(src));
         if (!stream) {
-          if (/会员|VIP|金币解锁|积分解锁/.test(doc.text())) throw new hg.PluginError("CONTENT_LOCKED", "该集需要会员或解锁权限，请按站点提示登录/解锁。");
+          if (/会员|VIP|金币|积分|解锁|购买/.test(doc.text())) throw new hg.PluginError("CONTENT_LOCKED", "该集需要会员或解锁权限，请按站点提示登录/解锁。");
           throw new hg.PluginError("UPSTREAM_CHANGED", "页面未提供可识别的视频地址；播放器可能已调整或需要登录。");
         }
         return { streams: [{ url: stream, format: /\.m3u8(?:[?#]|$)/i.test(stream) ? "hls" : "progressive", label: "自动", headers: { Referer: BASE + "/" } }] };
